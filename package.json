@@ -1,5 +1,5 @@
 {
-  "name": "status-page",
+  "name": "dynastatus",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -42,13 +42,13 @@
         "description": "Keeps your sites, their history and incidents."
       },
       "SITE_NAME": {
-        "description": "Your name, as shown on the page."
+        "description": "Your name, as shown on the page. You can change this later in `/admin/settings`."
       },
       "APP_URL": {
         "description": "Optional. Where the **Open app** button goes, such as `https://app.example.com`."
       },
       "TIME_ZONE": {
-        "description": "When each day starts in the uptime history, such as `Europe/London`."
+        "description": "When each day starts in the uptime history, such as `Europe/London`. You can change this later in `/admin/settings`."
       },
       "ACCESS_TEAM_DOMAIN": {
         "description": "Leave empty for now. Signs you in to `/admin`: see the README."

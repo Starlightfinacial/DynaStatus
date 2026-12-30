@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
+import { AdminNav, SignedOut } from "@/components/AdminNav";
 import { IncidentEditor } from "@/components/IncidentEditor";
 import { NewIncident } from "@/components/NewIncident";
-import { NewSite } from "@/components/NewSite";
 import { ServiceStatus } from "@/components/ServiceStatus";
-import { getAdmin, getSites } from "@/lib/admin";
+import { getAdmin } from "@/lib/admin";
 import { getStatus } from "@/lib/status";
 import { cardClassName, summaryClassName } from "@/lib/statusStyles";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = { title: "Manage status", robots: { index: fal
 export default function AdminPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-6 pt-8 pb-10">
+      <AdminNav current="/admin" />
       <h1 className="text-3xl font-semibold tracking-tight">Manage status</h1>
       <Controls />
     </div>
@@ -21,14 +23,8 @@ export default function AdminPage() {
 }
 
 async function Controls() {
-  if (!(await getAdmin())) {
-    return (
-      <p className="mt-4 text-zinc-600 dark:text-zinc-400">
-        This page is private, and you&apos;re not signed in to it.
-      </p>
-    );
-  }
-  const [status, sites] = await Promise.all([getStatus(), getSites()]);
+  if (!(await getAdmin())) return <SignedOut />;
+  const status = await getStatus();
   if (!status)
     return <p className="mt-4 text-zinc-600 dark:text-zinc-400">The status won&apos;t load. Try again in a minute.</p>;
 
@@ -48,18 +44,21 @@ async function Controls() {
           Degraded, Outage, Maintenance and Offline open an incident, and Operational closes it. Automatic leaves both
           to the checks.
         </p>
-        {services.length > 0 && (
+        {services.length === 0 ? (
+          <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+            Nothing is being checked yet. Add your first service in{" "}
+            <Link href="/admin/settings" prefetch={false} className="font-medium underline underline-offset-4">
+              Settings
+            </Link>
+            .
+          </p>
+        ) : (
           <ul className={`${cardClassName} mt-4 divide-y divide-black/[.06] dark:divide-white/[.08]`}>
             {services.map(({ id, name, chosenStatus, checkedStatus }) => (
-              <ServiceStatus
-                key={id}
-                service={{ id, name, chosenStatus, checkedStatus }}
-                site={sites.find((site) => site.id === id)}
-              />
+              <ServiceStatus key={id} service={{ id, name, chosenStatus, checkedStatus }} />
             ))}
           </ul>
         )}
-        <NewSite />
       </section>
 
       <section aria-labelledby="ongoing" className="mt-12">

@@ -1,20 +1,18 @@
 import { chooseStatus } from "./chosenStatus";
 import { getServices } from "./services";
-import { addSite, editSite, removeSite } from "./sites";
+import { addRecipient, removeRecipient, saveSettings } from "./settings";
+import { addSite, editSite, moveSite, removeSite } from "./sites";
 
 const STAGES = ["reported", "investigating", "identified", "maintenance", "monitoring", "resolved"];
 const MAX_LENGTH = 2000;
 
-type Change = {
+type Change = Record<string, unknown> & {
   action?: unknown;
   id?: unknown;
   service?: unknown;
   stage?: unknown;
   status?: unknown;
   message?: unknown;
-  name?: unknown;
-  url?: unknown;
-  description?: unknown;
 };
 
 /** Makes one change for /admin, and returns what's wrong if it can't. The caller checks who's asking. */
@@ -25,6 +23,10 @@ export async function applyChange(env: CloudflareEnv, change: Change, now: numbe
   if (action === "add-site") return addSite(env, change, now);
   if (action === "edit-site") return editSite(db, service, change);
   if (action === "remove-site") return removeSite(db, service, now);
+  if (action === "move-site") return moveSite(db, service, change.by);
+  if (action === "save-settings") return saveSettings(env, change);
+  if (action === "add-recipient") return addRecipient(env, change);
+  if (action === "remove-recipient") return removeRecipient(env, change.email);
 
   const message = typeof change.message === "string" ? change.message.trim() : "";
   if (action !== "delete" && !message) return "Write a message first.";
