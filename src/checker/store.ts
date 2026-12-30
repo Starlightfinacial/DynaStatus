@@ -3,6 +3,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import type { Result, Status } from "./check";
 import { messages } from "./messages";
 import type { Service } from "./services";
+import { readSettings } from "./settings";
 
 const HISTORY_DAYS = 90;
 const DAY_MS = 86_400_000;
@@ -14,7 +15,7 @@ const MONITOR_MS = 9.5 * 60_000;
 const BUCKET_MS = 60_000;
 const BUCKETS = 180;
 
-/** YYYY-MM-DD in the TIME_ZONE setting. */
+/** YYYY-MM-DD in the page's time zone. */
 function dayOf(time: number, timeZone: string): string {
   const format = (timeZone: string) =>
     new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(time);
@@ -44,7 +45,8 @@ export async function saveResults(
   scheduledAt: number,
 ) {
   const db = env.DB;
-  const day = dayOf(now, env.TIME_ZONE);
+  const { timeZone } = await readSettings(env);
+  const day = dayOf(now, timeZone);
   const bucket = Math.floor(scheduledAt / BUCKET_MS);
   const statements = results.flatMap(({ service, name, status, latencyMs }) => {
     const expected = status !== "operational" && paused.has(service);
@@ -195,7 +197,8 @@ type UpdateRow = {
 /** The public payload. Deliberately has no URLs or error text. */
 export async function readStatus(env: CloudflareEnv, services: Service[], now: number) {
   const db = env.DB;
-  const days = lastDays(HISTORY_DAYS, now, env.TIME_ZONE);
+  const { timeZone } = await readSettings(env);
+  const days = lastDays(HISTORY_DAYS, now, timeZone);
   const thisBucket = Math.floor(now / BUCKET_MS);
   const [current, daily, incidents, updates, latency] = await db.batch([
     db.prepare(`SELECT service, status, latency_ms, checked_at FROM current`),

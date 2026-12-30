@@ -12,7 +12,8 @@ export type Result = {
 
 const formatMs = (ms: number) => `${ms.toLocaleString("en-AU")} ms`;
 
-const TIMEOUT_MS = 10_000;
+/** The longest a check waits. Also the highest slow limit. */
+export const TIMEOUT_MS = 10_000;
 const RETRY_DELAY_MS = 3_000;
 
 /** Checks a service, retrying once so a single blip doesn't open an incident. */
@@ -23,7 +24,11 @@ export async function checkService(service: Service): Promise<Result> {
   return checkOnce(service);
 }
 
-export async function checkOnce({ id, name, url, degradedMs }: Service): Promise<Result> {
+/** What a check needs to know. */
+export type Target = Pick<Service, "id" | "name" | "url" | "degradedMs" | "expectedStatus" | "mustContain">;
+
+export async function checkOnce(target: Target): Promise<Result> {
+  const { id, name, url, degradedMs, expectedStatus, mustContain } = target;
   const started = Date.now();
   const result = (status: Status, reason?: string): Result => ({
     service: id,
@@ -35,12 +40,17 @@ export async function checkOnce({ id, name, url, degradedMs }: Service): Promise
 
   try {
     const response = await fetch(url, {
-      headers: { "User-Agent": "status-page", "Cache-Control": "no-cache" },
+      headers: { "User-Agent": "DynaStatus", "Cache-Control": "no-cache" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     // Reading the body also proves the whole response arrived.
-    await response.text();
-    if (!response.ok) return result("outage", `HTTP ${response.status}`);
+    const body = await response.text();
+    if (expectedStatus ? response.status !== expectedStatus : !response.ok) {
+      return result("outage", `HTTP ${response.status}${expectedStatus ? `, not ${expectedStatus}` : ""}`);
+    }
+    if (mustContain && !body.toLowerCase().includes(mustContain.toLowerCase())) {
+      return result("outage", `Text missing: "${mustContain}"`);
+    }
 
     const ok = result("operational");
     if (ok.latencyMs <= degradedMs) return ok;

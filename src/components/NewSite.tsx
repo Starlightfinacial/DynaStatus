@@ -11,13 +11,13 @@ export function NewSite() {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className={openButtonClassName}>
-        Add site
+        Add service
       </button>
     );
   }
   return (
     <div className={`${cardClassName} mt-5 p-5`}>
-      <h3 className="mb-4 text-lg font-semibold tracking-tight">Add site</h3>
+      <h3 className="mb-4 text-lg font-semibold tracking-tight">Add service</h3>
       <SiteForm onClose={() => setOpen(false)} />
     </div>
   );

@@ -1,7 +1,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 
-import { getServices } from "@/checker/services";
+import { getServices, type Service } from "@/checker/services";
+import { getRecipients } from "@/checker/settings";
 import { verifyAccess } from "@/lib/verifyAccess";
 
 /** The signed-in person's email, or null if they can't be here. Nobody can until Cloudflare Access is set up. */
@@ -14,10 +15,15 @@ export async function getAdmin() {
   return verifyAccess(token, { teamDomain, audience });
 }
 
-export type Site = { id: string; name: string; url: string; description: string };
+export type Site = Service;
 
 /** Every site with its address, which isn't public: only for someone `getAdmin` let in. */
 export async function getSites(): Promise<Site[]> {
-  const services = await getServices(getCloudflareContext().env.DB);
-  return services.map(({ id, name, url, description }) => ({ id, name, url, description }));
+  return getServices(getCloudflareContext().env.DB);
+}
+
+/** Who gets alert emails, and whether they can be sent yet. Also only for someone `getAdmin` let in. */
+export async function getAlerts() {
+  const { env } = getCloudflareContext();
+  return { recipients: await getRecipients(env), ready: Boolean(env.EMAIL && env.ALERT_FROM) };
 }
